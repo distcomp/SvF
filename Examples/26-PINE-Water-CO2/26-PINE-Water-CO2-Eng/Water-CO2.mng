@@ -1,0 +1,85 @@
+COMPILE: TaskName = 'PINE_Water_dynamics'
+
+Wmin 	 = 68.0         # minimum water content in the plant (kg)
+Wmax     = 75.0         # maximum water content in the plant (kg)
+Wdel     = Wmax-Wmin	  	# 7kg
+Sneedles = 32.0 / 2.0  # effective needle surface area (m²)
+Emult    = Sneedles * 6.48e-2  # conversion factor: mmol m-2 s-1 -> kg h-1
+                            # = 0.001 (mmol->mol) * 18 (g/mol) / 1000 (g->kg) * 3600 (s->h)
+Dt 	 = 0.5            # integration time step (hours)							!!!!! Molchanov
+
+SELECT: ROWNUM , Q, VPD,  E, Dat, H,  T,  hours, A  FROM "Pine_Petr.xlsx" as DB
+
+SET: 	t =   [ , , 1];   Data = ROWNUM           # row index (sampling time)
+	sQ =  [ , , -50]; Data = Q            # grid for the Eq function (based on Q data)
+	sT =  [ , , -50]; Data = T            # grid for the Eq function (based on Q data)
+	sWD = [ 0, Wdel, -40 ]		#   grid for WD
+
+PARAM: 	Q(t)         # solar radiation (PAR, µmol m-2 s-1)
+ 	VPD(t)       # vapor pressure deficit (Pa)
+	
+VAR: 	Gq (sQ);	Gq(sQ.middle) = 1; Gq'>0
+ 	Gwd(sWD) = Polynome(5); <1; Gwd(0.) = 1; #d/dsWD(Gwd(sWD))<0
+ 	G0   > 0
+	Kwf  > 0
+
+	
+VAR: 	W  ( t ) 		
+ 	E  ( t )   		
+	WD ( t );  >=0;  <=Wdel
+	WF ( t )
+	Gh2o  ( t ) 				# stomata conductance
+
+EQ: 	d/dt(W) = (WF  - E(t) * Emult) * Dt
+	W(0) = Wmax - 1.0
+	WF = Kwf* WD
+	WD = Wmax-W
+	E = Gh2o * VPD * 0.010017
+	Gh2o = G0 * Gq(Q) * Gwd(WD) 
+############################################### PHOTOSYNTHESIS №№№№№№№№№№№№№№№№№№№№№№№
+SET:	sCm = [ 215, 370, -40 ]
+	sHours = [ 0, 24, 0.5]; Data = hours
+PARAM:	hours (t)
+
+VAR:	A ( t )
+	Ci ( t ); # Ci > sCi.min; Ci < sCi.max
+	Gci  ( t ) 				# stomata conductance -  CO2
+	P0 > 0
+	Pq ( sQ ) >0;  Pq(0)=0;  Pq(sQ.middle)=1;     Pq'>=0 # Photosynthesis as a function of Q. Non-decreasing
+	Pt ( sT ) >0;  Pt(sT.middle)=1;    Pt'>=0 # Photosynthesis as a function of T. Non-decreasing
+	Pcm (sCm) = Polynome (9);  >0; Pcm (360)=1;  Pcm'>=0 #Photosynthesis as a function of Cm. Must be non-decreasing to solve the equation
+	Br >0  #=  0.1300535112330308      #<< #> 0		#  Respiration			    # 11
+PARAM:	T(t)
+VAR:	Cm (t);  Cm > sCm.min; Ci < sCm.max
+	P(t)
+	Gcm(sHours) >0.2; <0.4;  Type = Cycle
+#Gcm = 0.3
+
+EQ:	Gci = Gh2o /1.6				# Dh2o/Dco2 = 1.6
+	A = Gci * ( 360 - Ci ) #*2.2596 #* 0.010017
+  	P = P0 * Pq(Q) * Pt(T) * Pcm (Cm)
+  	A = P — Br   #(hours)
+  	P = Gcm(hours) * ( Ci - Cm )
+
+CV: 	NumOfSets = 7; 	GroupByParam = 'Dat'
+RUN: 	MaxIter = 1;  #	RunMode = 'L&S'
+
+SvF.OptStep = [0., 0., 0. ,0, 0.00001, 0.00001] 
+
+OBJ: 	E.MSD() + Gq.Complexity(Penal[0]) + Gwd.Complexity(Penal[1])  \
+      + A.MSD() + Pq.Complexity(Penal[2]) + Pt.Complexity(Penal[3]) + Pcm.Complexity(Penal[4]) \
+      + Gcm.Complexity(Penal[5])
+
+DB.AddField ('Err')
+DB.Err[:] = DB.A[:] - A.grd[:]
+
+DB.AddField ('Err_E')
+DB.Err_E[:] = DB.E[:] - E.grd[:]
+DB.WriteSvFtbl ('Err.dat')
+
+#PLOT: 	DB.ROWNUM, DB.H
+PLOT: 	*
+
+EoF
+
+
