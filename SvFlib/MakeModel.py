@@ -45,6 +45,7 @@ def COMPILE_RUN_option(buf):
             ['ShowAll',     'ShowAll',          None],
             ['UseHomeforPower', 'UseHomeforPower', 'True'],
             ['UsePrime',    'UsePrime',         'True'],
+            ['Use_forSet',  'Use_forSet',       'True'],
             ['ResFile',     'resF',             'NoName'],
             ['resF',        'resF',             'NoName'],
             ['NumOfIter',   'CVNumOfIter',      None],
@@ -62,7 +63,7 @@ def COMPILE_RUN_option(buf):
             print ("Unknown key or no \'=\' in ", opt, '.....', key, eq, val)
             exit (-1)
         writeBuf += 'SvF.' + key + '=' + str(val) + '; '
-        if  key in ['ShowAll','UseHomeforPower', 'UsePrime']:
+        if  key in ['ShowAll','UseHomeforPower', 'UsePrime', 'Use_forSet']:
             if   val == True:   setattr(SvF, key, True)
             elif val == False:  setattr(SvF, key, False)
             else :
@@ -155,7 +156,7 @@ def WritePLOT ( plots_str ) :
     for ipl, pl in enumerate (plots):
         if ipl==0: str += '[ '
         else :     str += ', ['
-  #      print (pl)
+        print ("pl", pl)
         parts_pl = smart_split(pl,',')   #pl.split(',')
         print (parts_pl)
         ob_Otype = None
@@ -163,7 +164,7 @@ def WritePLOT ( plots_str ) :
             if np > 0: str +=  ', '
             if np==0 :
                 ob = getObject(p)
-      #          print ("JJJJJJJJJ", p, ob)
+                print ("JJJJJJJJJ", p, ob)
                 if not ob is None :
                     ob_Otype = ob.Otype
                     print ('ob_Otype',ob_Otype)
@@ -306,7 +307,7 @@ def WriteSet_24_12(buf):        #  в память и в файл
     buf = buf.replace(' ','')    #  пробел после  '\\inn'
     if buf == '': return
     print('buf', buf)
-    split_eq = buf.split('\\inn')
+    split_eq = buf.split('\\inn')                           # надо отказаться
     if len (split_eq) < 2 : split_eq = buf.split('=')
     if len(split_eq) < 2: print ('No "=" in ', buf);  exit (-1)
     name = split_eq[0]
@@ -361,6 +362,10 @@ def WriteSet_24_12(buf):        #  в память и в файл
     Index = Index.strip ('\'')                                              #   'i' -> i
     Swr(name + ' = Set(\'' + name +'\','+mi+','+ma+','+step+',\''+Index+'\','+Data+')')
     Set (name,mi,ma,step,Index,Data)    #  нужен индекс при формир StartModel
+    if co.Use_forSet == True :
+        name = "_" + name    ##########################################################################  26.12.06  дубль с _
+        Swr(name + ' = Set(\'' + name +'\','+mi+','+ma+','+step+',\''+Index+'\','+Data+')')
+        Set (name,mi,ma,step,Index,Data)    #  нужен индекс при формир StartModel
     return
 
 
@@ -569,6 +574,13 @@ def make_smbFun(smbF, fun):
             if  fun.SymbolDiffer:  Write123('Hessian',   d0, d1)
     return
 
+def Add_toSet (set_in) :
+    if co.Use_forSet == False :             return set_in
+    if set_in[0] == '_' :                   return set_in
+    if getSet (set_in) == None :            return set_in
+    if getObject (set_in) == None :         return set_in
+    if getObject (set_in).Otype != 'Set' :  return '_' + set_in
+    return set_in
 
 def WriteVarParam26 ( buf, param ) :
         # заменяем          на            значение
@@ -659,11 +671,18 @@ def WriteVarParam26 ( buf, param ) :
                             dop_args += ',' + a
                         else :
                             fun_args.append (a)
+#                            fun_args.append ('_'+a)
+
                     fun_args_str = ','.join(fun_args)
+#                    fun_args_Set = [ f'_{x}' for x in fun_args]
+                    fun_args_Set = [ Add_toSet(x) for x in fun_args]
+       #             print ("LLLLLLLLLLLLLLLLLL", fun_args_Set)
+#                    fun_args_str_Set = ','.join(f'_{x}' for x in fun_args)  ##  Set  через Objects против затипания
+                    fun_args_str_Set = ','.join(f'{x}' for x in fun_args_Set)  ##  Set  через Objects против затипания
                     dim = len (fun_args)
                     if dim == 0 :   f_type = 'tensor'
                     print (f_name, f_type, pars.Args(1), dop_args, fun_args, fun_args_str)
-                    fun = Fun(pars.items[0].part ,fun_args, param, PolyPow )     # here  '('
+                    fun = Fun(pars.items[0].part ,fun_args_Set, param, PolyPow )     # here  '('
                     print (fun.ReadFrom)
 
                     p = -1
@@ -851,8 +870,12 @@ def WriteVarParam26 ( buf, param ) :
 
         #if dim == 0 :  f_str = 'Tensor(\''+f_name+'\',['+ fun_args_str + ']'
         #else :
-        if  f_type == 'tensor':   f_str = 'Tensor(\'' + f_name + '\',[' + fun_args_str + ']'
-        else :                  f_str = 'Fun(\''+f_name+'\',['+ fun_args_str + ']'       #    write  into the  StartModel
+
+        if  f_type == 'tensor':
+            f_str = 'Tensor(\'' + f_name + '\',[' + fun_args_str + ']'
+        else :
+            f_str =    'Fun(\'' + f_name + '\',[' + fun_args_str_Set + ']'
+#            f_str =    'Fun(\'' + f_name + '\',[' + fun_args_str + ']'
 
         if param == True : f_str += ', param='  + str(param)                #  добавление аргументов
         if PolyPow  != -1 and not ('Degree' in dop_args):   f_str += ', Degree='   + str(PolyPow)
@@ -912,7 +935,7 @@ def WriteVarParam26 ( buf, param ) :
                     if dim == 0:  wrs('range (1), ')
                     wrs('domain=Reals')
                     if not (Lbound is None and Ubound is None):
-                        wrs(', bounds=(' + str(Lbound) + ',' + str(Ubound) + ')')
+                        wrs(', bounds=(' + fromTEXplus(str(Lbound)) + ',' + fromTEXplus(str(Ubound)) + ')')
                     wrs(' )')
 #                    wrs(' initialize = ' + Finitialize + ' )')
             if smbFun == '':  # Если не символьная
@@ -944,12 +967,12 @@ def WriteVarParam26 ( buf, param ) :
                 if not Lbound is None:      WriteModelEQ31(f_name+'('+fun_args_str + ')>=' + str(Lbound))
                 if not Ubound is None:      WriteModelEQ31(f_name+'('+fun_args_str + ')<=' + str(Ubound))
             if smbFun != '':  # Poly
-                if not Lbound is None:      WriteModelEQ31(f_name+'('+fun_args_str + ')>=' + str(Lbound))
-                if not Ubound is None:      WriteModelEQ31(f_name+'('+fun_args_str + ')<=' + str(Ubound))
+                if not Lbound is None:      WriteModelEQ31(f_name+'('+fun_args_str_Set + ')>=' + str(Lbound))
+                if not Ubound is None:      WriteModelEQ31(f_name+'('+fun_args_str_Set + ')<=' + str(Ubound))
 
 
             for part in parts:
-                if part.find('EQ:') == 0:    WriteModelEQ31(part[3:])
+                if part.find('EQ:') == 0:   WriteModelEQ31(part[3:])
 
 
 """"
@@ -1015,6 +1038,7 @@ def WriteVarParam26 ( buf, param ) :
             if part.find('EQ:') == 0:    WriteModelEQ31 ( part[3:] )
 """
 
+
 def fromTEXplus(equation) :
     equation = equation.replace('  ',' ')
     equation = equation.replace(' _','_')     #  нижний предел интеграла
@@ -1022,7 +1046,29 @@ def fromTEXplus(equation) :
   #  if SvF.UseHomeforPower :    equation = UTF8replace(equation, '^', '**')
    # else :                      equation = UTF8replace(equation, '^', '')
     sel = parser(equation)
- #   sel.myprint()
+
+    if co.Use_forSet == True :
+      middle = sel.find_part('middle')
+      if middle > 1 :
+        if sel.items[middle-1].part == '.' :
+            sel.items[middle - 2].part = Add_toSet(sel.items[middle - 2].part)
+            equation = sel.join()
+            sel = parser(equation)
+      p_min = sel.find_part('min')
+      if p_min > 1 :
+        if sel.items[p_min-1].part == '.' :
+            sel.items[p_min - 2].part = Add_toSet(sel.items[p_min - 2].part)
+            equation = sel.join()
+            sel = parser(equation)
+      p_max = sel.find_part('max')
+      if p_max > 1 :
+        if sel.items[p_max-1].part == '.' :
+            sel.items[p_max - 2].part = Add_toSet(sel.items[p_max - 2].part)
+            equation = sel.join()
+            sel = parser(equation)
+
+
+
     repars = True
     def del_figure (sel, pos):                      #  удаляет фигурные скобки
         if  sel.items[pos].part != '{' :  return pos
@@ -1203,6 +1249,7 @@ def fromTEXplus(equation) :
                 sel.items[nit - 1].part = 'd/d'+f.A[0]+'('+ fname +')'
                 it.part = ""
         equation = sel.join()
+#        print ('^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^', equation)
         sel = parser(equation)
    # print ('>>>>', equation)
 
@@ -1304,6 +1351,8 @@ def ParseEQUATION ( equation, all_Sets, Mode = 'EQ' ) :
 
 
 def ParseEQplus31 ( buf, Mode = 'EQ' ):
+#    print ('ParseEQplus31', buf)
+
     Task = SvF.Task
  #   print('BB2:', buf)
     buf = buf.rstrip()
@@ -1346,14 +1395,16 @@ def ParseEQplus31 ( buf, Mode = 'EQ' ):
             eqPars = parser(equation)
             eqPars.substAllNames_but_dot(ind_n, Set_n)
             equation = eqPars.join()
-#    print("EE", equation)
+    #print("EE", equation)
     equation, eqPars, constraint_Sets, dif_minus, dif_plus = ParseEQUATION(equation, all_Sets, Mode)
 
-#    print('EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE' + equation, len(all_Sets) )
+    #print('EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE' + equation, len(all_Sets) )
     for g in constraint_Sets:
+  #      print('substAllNamesBB', eqPars.join(), g.name, g.ind)
         eqPars.substAllNames_but_dot(g.name, g.ind)  ## 30g+
+    #    print('substAllNamesB', eqPars.join())
         eqPars.substAllNames(g.name + '__p', g.name)
- #       print('substAllNames', eqPars.join())
+    #    print('substAllNamesA', eqPars.join())
     #eqPars.myprint()
     for fu in Task.Funs:
         if fu.dim != 0 :
@@ -1371,7 +1422,7 @@ eqNUM = 0
 
 def WriteModelEQ31 ( buf ):
         if buf == '': return
-
+#        print ('WriteModelEQ31', buf)
         equation, constraint_Sets, dif_plus, dif_minus, explicit_Sets = ParseEQplus31(buf, 'EQ')
         b_if = ''                                                           # Constraint.Skip
         if equation[:3] == 'if ':
@@ -1732,7 +1783,9 @@ def WritePolyline ( buf ) :
         first = buf.find('(')
         last = buf.rfind(')')
         str = buf[:first] + ' = Polyline' + buf[first:last] + ', None, "' + buf[:first] + '")'
-        Swr (str)
+#        print ("lll", str)
+        WriteString31(str)
+#        Swr (str)
         from GIS import Polyline
         Polyline (None,None,None,buf[:first])           # для регистрации на этапе компиляции
 
@@ -1741,6 +1794,8 @@ def parse_resid(s):
     db, field, rest = [x.strip() for x in s.split(",", 2)]
     # Отделяем последнее поле, например t
     expr, x_axe = [x.strip() for x in rest.rsplit(",", 1)]
+    print ('>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>', expr)
+#    WriteString31(expr)
     # Разбираем E(X,Y,Z,...)
     func_name = expr[:expr.index("(")].strip()
     args_text = expr[expr.index("(") + 1:expr.rindex(")")]
@@ -1757,7 +1812,7 @@ def parse_resid(s):
     ),         db, field, func_name, converted_args, x_axe
 
 
-def WriteRESIDUAL(buf) :         #  26.07    RESIDUAL: DB, E,   E(ROWNUM),                hours  # -> RESID_E_hours.mng + .dat
+def WriteRESIDUAL(buf) :         #  26.07    RESIDUAL: DB, E, E(ROWNUM), hours  # -> RESID_E_hours.mng + .dat
     pars = buf.split(',')                        # имя ДБ  поле функция(аргументы из БД), ось Х
     resid_str, dbName, dataField, func_n, converted_args, x_axe = parse_resid(buf)
     args = [x_axe]     #pars[3:]
@@ -1765,11 +1820,11 @@ def WriteRESIDUAL(buf) :         #  26.07    RESIDUAL: DB, E,   E(ROWNUM),      
     for p in args : fName += '_'+ p
     os.makedirs( fName, exist_ok=True)                      # каталог
 
-    Residual_fld = 'Residual_' + dataField                  #   подготовка и запись таблицы
+    Residual_fld = 'Residual_' + dataField                  #   подготовка и запись доп. столбца в  таблицу
     Swr(dbName + '.AddField ("'+Residual_fld+'")')
     Swr('for rr in ' + dbName + '.sR:')
     WriteString31('    ' + resid_str)  # convert_resid(buf) )
-    print ('.WriteSvFtbl("' + fName + '//' + fName + '.dat")')
+#    print ('.WriteSvFtbl("' + fName + '//' + fName + '.dat")')
     Swr(dbName+'.WriteSvFtbl("' + fName + '//' + fName + '.dat")')
     Swr(dbName + '.KillField ("' + Residual_fld + '")')
 

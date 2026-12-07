@@ -91,8 +91,9 @@ class  parser:
             for itn, it in enumerate(self.items) :
                 if it.part == fin :
                     if itn + 1 < len(self.items):
-                        if self.items[itn + 1].part == '.':
-                            continue
+                        if self.items[itn + 1].part == '.':   continue
+                        if self.items[itn + 1].part == '"':   continue     # не в кавычках
+                        if self.items[itn + 1].part == "'":   continue
                     it.part = sub
 
     def substAllNames_but_dot_plus (self, fin, sub) :

@@ -14,6 +14,33 @@ GRADpRAD = 180/np.pi
 CLASS_TXT = type('a')
 CLASS_INT = type(1)
 
+
+def removeComment_Blanks (s):         # убираем  comment и посл. пробелы
+    i = find_unquoted(s, '#')
+    if i >=0:        s = s[0:i]
+    return s.rstrip()
+
+def find_unquoted(s, sub):
+    quote = None
+    escaped = False
+
+    for i, c in enumerate(s):
+        if escaped:
+            escaped = False
+            continue
+        if c == '\\':
+            escaped = True
+            continue
+        if c == quote:
+            quote = None
+        elif quote is None:
+            if c in ("'", '"'):
+                quote = c
+            elif s.startswith(sub, i):
+                return i
+    return -1
+
+
 def smart_split(s,by):   # Универсальная функция split, игнорирующая кавычки и []
     result = []
     buf = []

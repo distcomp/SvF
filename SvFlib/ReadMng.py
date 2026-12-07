@@ -76,13 +76,10 @@ def ReadMng ( ) :
              SvF.comment_buf = ''
              SvF.StartModel_pos = 0
          ret += MNGreadline()
- #        if len(ret) == 0: return 'EOF'
-#         ret = ret.rstrip()                     # убираем послед. пробелы и т.д
- #        print ('R',ret, SvF.SModelFile)
-#         if not (SvF.SModelFile is None) :  Swrs(' \t\t\t\t\t\t\t\t\t\t\t# ' + ret)
          SvF.comment_buf = ret
          ret = ret.split('\\#')[0].rstrip()     # comment in TEX formula
-         ret = ret.split(  '#')[0].rstrip()       # убираем  comment и посл. пробелы
+    #     ret = ret.split(  '#')[0].rstrip()       # убираем  comment и посл. пробелы
+         ret = removeComment_Blanks (ret)           # убираем  comment и посл. пробелы    2026-10
          if len(ret) == 0: continue
          if ret[-1] == '\\':                    # продолжение строки \\
              ret = ret[:-1]
@@ -164,8 +161,6 @@ def ReadMng ( ) :
          if p < 0: break
          p_br = buf.find('}',p)
          buf = buf[:p] + buf[p_br+1:]
- #        print( buf)
-  #       1/0
 
      be = 0                                     # \in  ->  \inn
      while 1:

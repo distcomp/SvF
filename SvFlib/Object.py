@@ -27,7 +27,7 @@ class Object :
 
 def getObject(name):
     for o in SvF.Task.Objects :
-        print ('name', o.name)
+ #       print ('name', o.name)
  #       o.Oprint()
         if o.name == name: return o
     return None
@@ -52,6 +52,15 @@ def getSetNum (gri) :
         for nu, gr in enumerate (SvF.Task.Sets) :
             if gr.name == gri:  return nu
         return -1
+
+
+def getSet(name):
+    if name[0] == ' ': name = name[1:]
+    for f in reversed(SvF.Task.Sets):  ## 30
+        if f.name == name:  return f
+    return None
+
+
 ##################################################################            Fun
 def getFunNum (name) :
         if name[0] == ' ' : name = name[1:]

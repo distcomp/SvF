@@ -446,7 +446,7 @@ class BaseFun (Tensor) :
 
  #       self.domain_  = DataFrom.domain_
         self.ValidationSets  = DataFrom.ValidationSets
-        self.notTrainingSets = DataFrom.notTrainingSets
+ #       self.notTrainingSets = DataFrom.notTrainingSets
         self.TrainingSets = DataFrom.TrainingSets
 #        self.G     = DataFrom.G
         self.grd = None
@@ -751,11 +751,18 @@ class BaseFun (Tensor) :
             for x in self.A[0].NodS :
                 if  np.isnan(self.grd[x]) or self.grd[x]== self.NDT:  ################
                     self.grd[x].value=1     ########################################
-        else :
+        elif self.dim == 2 :
             for x in self.A[0].NodS :
               for y in self.A[1].NodS :
                 if  np.isnan(self.grd[x,y]) or self.grd[x,y]== self.NDT:  ################
                     self.grd[x,y]=1     ########################################
+        else :                                  # 15/11/26
+            for x in self.A[0].NodS :
+              for y in self.A[1].NodS :
+                  for z in self.A[2].NodS:
+                    if  np.isnan(self.grd[x,y,z]) or self.grd[x,y,z]== self.NDT:  ################
+                       self.grd[x,y,z]=1     ########################################
+
 
     def delta( self, n ) :
  #       print	( self.Ftbl ( n ), self.V.dat[n] )   #  13.03.2023

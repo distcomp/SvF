@@ -16,6 +16,7 @@ from ssop_session import *
 from CVSets  import *
 from GaKru   import *
 from SurMin  import SurMin
+from svf_surrogate import *
 from Pars    import *
 from Tools   import *
 from Task    import Grd_to_Var, Var_to_Grd, FillNaNAll, setUse_var
@@ -101,14 +102,30 @@ def SvFstart19 ( Task ) :
     else :
       # Start surrogate optimization to find better regularization parameters if iterations are > 0.
       # Two ways of optimization are available: 1) new based on spotoptim module 2) old self-written
+        print('PPPPPPPPPPPPPPPPPPPPPPPPPPP', SvF.SurMinMethodName)
         if SvF.SurMinMethodName == 'SvF':
-            points, step = SurMin ( SvF.CVNumOfIter, SvF.OptStep, SvF.ExitStep, SvF.Penalty, get_sigCV, '/opt/scipopt911/bin/ipopt' )   ######## START ###########
-   #     else:
+            points, step = SurMin ( SvF.CVNumOfIter, SvF.OptStep, SvF.ExitStep, SvF.Penalty, get_sigCV, CONF.LocalSolverName )   ######## START ###########
+        elif SvF.SurMinMethodName == 'svf_surrogate':
+            optimizer = SvFOptimizer(max_iter=SvF.CVNumOfIter, initial_radius=0.03, initial_perturbation = 0.00005,
+                                     mu=1e-4, w=1.0, verbose=True, warmup=0)
+            #   result = optimizer.minimize(cv_error, x0=[0.6, 0.4, 3])     #ABC
+            result = optimizer.minimize(get_sigCV, x0=SvF.Penalty)
+            print('\nBest alpha:', result.x)
+            print('Best CV error:', result.fun)
+            print('Function evaluations:', result.nfev)
+            print('Stop reason:', result.message)
+            print (result.history_x)
+            print(result.history_y)
+            print(result.step_radii)
+            step = result.step_radii[-1]
+
+#     else:
     #        points = SurMinMethod ( co.CVNumOfIter, arg, steps, get_sigCV, Task )
         # Write all points to a .res file
         with open(SvF.resF,'a') as f:      #  RES filewrite
             f.write( 'Step: '+ str(step) + '\nPoints:' )
-            for p in points :  f.write( 'Num '+str(p.Num) + ' Val ' + str(p.Val) + ' Arg ' + str(p.Arg) + '\n')
+            if SvF.SurMinMethodName != 'svf_surrogate':
+                for p in points :  f.write( 'Num '+str(p.Num) + ' Val ' + str(p.Val) + ' Arg ' + str(p.Arg) + '\n')
 #            print >> f, 'Step:', step, '\nPoints:'
  #           for p in points :  print >> f, 'Num', p.Num, 'Val', p.Val, 'Arg', p.Arg
 
@@ -174,7 +191,7 @@ def testEstim (Gr, k) :  # k - ValidationSets
             spart += err ** 2
             npart += 1
             fu.CVerr[s] = err                                   # 04.2023
-#            print ('CVerr', s, fu.CVerr[s])
+  #          print ('CVerr', s, fu.CVerr[s])
  #       print (fu.CVerr)
         if npart == 0:  print (spart, npart, 'NoVal', 'NoVal',)
         else:
@@ -247,6 +264,7 @@ def get_sigCV( Penal ):
         FillNaNAll ()
         setUse_var(True)  # 25.10
         Gr = Task.createGr(Task, Penal)   # обновлем на каждой итерации
+  #      print('QQQCV', getSet("sQ").middle )
         Grd_to_Var()
         setUse_var(False)  # 25.10
         for fu in Task.Funs :  fu.CVresult = []
@@ -281,6 +299,8 @@ def get_sigCV( Penal ):
                     #             printS (str(k)+' |')
                     #                results = solveProblemsNl(Gr, [SvF.notTrainingSets[k]], SvF.RunMode[2])[0]  #!! РАБОТАЕТ ТОЛЬКО ДЛЯ ОДНОГО resultss
                     results = solveProblemsNl(Gr, k, SvF.RunMode[2])[0]  #!! РАБОТАЕТ ТОЛЬКО ДЛЯ ОДНОГО resultss
+    #                print('QQQCV', getSet("sQ").middle)
+
                     Gr.solutions.load_from(results)
                     testEstim(Gr, k)
 

@@ -231,12 +231,11 @@ def MNGreadline():
     lines_pos += 1
     if lines_pos >= len(lines_buf)  : return 'EOF'
     if lines_buf[lines_pos].upper().find('FOR:') == 0 :                         #           FOR:  CC in [ITA, RUS] :
+        lines_buf[lines_pos] = removeComment_Blanks(lines_buf[lines_pos])
         for_list = lines_buf[lines_pos].replace(',',' ').strip().split()        #            0    1  2    3
         index_name = for_list[1]
         index_list = for_list[3:]
-#        print (for_list, index_name, index_list)
         for i in range (len(index_list)) :
- #           print('B',i, index_list[i])
             if index_list[i][ 0] == '[':    index_list[i] = index_list[i][1:]
             if len(index_list[i]) == 0: continue
             if index_list[i][-1] == ':':    index_list[i] = index_list[i][:-1]

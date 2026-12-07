@@ -41,7 +41,7 @@ def Plot (plots) :
     if SvF.yaxis_step != 0:     ax.yaxis.set_major_locator(matplotlib.ticker.MultipleLocator(base=SvF.yaxis_step))
     if len(SvF.X_lim) != 0: plt.xlim(SvF.X_lim )
     if len(SvF.Y_lim) != 0: plt.ylim(SvF.Y_lim )
-    plt.axhline (0, color='black', lw=0.5)    #####################  для ОСТАТКОВ
+#    plt.axhline (0, color='black', lw=0.5)    #####################  для ОСТАТКОВ
 
     TRANSPOSE = False
 
@@ -52,9 +52,11 @@ def Plot (plots) :
     file_name = ''
 
     C = 'red';  LW = 1.5;  LS = '-'
-    MS = 6.0;  MEC = 'auto';  MFC = 'auto'; MARK = None; MEW = 1;   MARKEVERY = 1
+    MS = 3;  MEC = 'auto';  MFC = 'auto';  MEW = 1;   MARKEVERY = 1
 #    LAB = None
     LAB = ''
+ #   MARK = None;
+    MARK = 'o';      #   2026/11
 
     dC = 'red';  dLW = 0;  dLS = '-'
     dMS = 3.0;  dMEC = 'b';  dMFC = 'none'; dMARK = 'o'; dMEW = 1
@@ -136,6 +138,7 @@ def Plot (plots) :
                 elif PAR in ['dlinestyle', 'dls'] :               dLS = VAL                 # Стиль линии (например, '-', '--', '-.', ':')
                 elif PAR in ['dmarker', 'dmark' ] :             dMARK = VAL                  # Тип маркера точек (например, 'o', 's', '^', '*')
                 elif PAR in ['dmarkersize','dms'] :             dMS = float(VAL)             # Размер маркера (в пунктах)
+                elif PAR in ['dmarkerfacecolor', 'dmc'] :      dMFC = VAL; dMEC = VAL        # Цвет заливки (внутренней части) маркера mfc=none-не заливать
                 elif PAR in ['dmarkerfacecolor', 'dmfc'] :      dMFC = VAL                   # Цвет заливки (внутренней части) маркера mfc=none-не заливать
                 elif PAR in ['dmarkeredgecolor', 'dmec'] :      dMEC = VAL                   # Цвет границы маркера
                 elif PAR in ['dmarkeredgewidth', 'dmew'] :      dMEW = float(VAL)            # Толщина границы маркера
@@ -176,7 +179,8 @@ def Plot (plots) :
                     label=dLAB )
         if D == '2Dfun1' or D == '2Dxy' or D == '2Dpoly' :
             xx, yy = swapTRANS(xx, yy)
-
+            print (C, LW, LS,
+                MARK, MS, MFC,MEC, MEW,LAB)
 
        #     ax.loglog(xx, yy, color=C, lw=LW, linestyle=LS,    # 26.04  Арктика
             ax.plot(xx, yy, color=C, lw=LW, linestyle=LS,
