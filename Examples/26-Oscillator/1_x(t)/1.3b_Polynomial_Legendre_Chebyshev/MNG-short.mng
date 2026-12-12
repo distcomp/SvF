@@ -1,0 +1,23 @@
+from numpy.polynomial import Polynomial, Legendre, Chebyshev
+
+Select 	*  from  Spring5.dat 	# считывание всех столбцов из файла  Spring5.dat
+
+SET:	t  = [ , ,  0.025]		# множество t от min до max значений t из файла с шагом 0.025
+
+VAR:    b [ 8 ]  			# массив коеффициентов полинома,  можно опустить   
+
+#VAR:    x ( t ) = Chebyshev(b,t);  
+#VAR:    x ( t ) = Polynomial(b,t);  
+VAR:    x ( t ) = Legendre(b,t);  #SymbolInteg=False;  SymbolDiffer = False   # неизвестная функция, заданная на множестве t 
+
+CV:     CV_NumSets=7			# кол-во подмножеств для процедуры кросс-валидации
+RUN: 	MaxIter = 1			# максимальное кол-во итераций поиска весов регуляризации
+OBJ:   	x.MSD() + x.Complexity(Penal[0]) # целевая функция
+#:print('tt 2', _Legendre(0.5))  
+Draw	x				# отображение нацденной функции x(t)
+
+EOF					# конец файла, все что дальше опускается
+
+
+
+
